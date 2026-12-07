@@ -54,4 +54,9 @@ mongoose
   });
 
 module.exports = app;
-module.exports.handler = serverless(app);
+
+// AWS Lambda con Node.js 24 ya no acepta handlers con callback (3 parámetros).
+// serverless-http devuelve una promesa si no recibe callback, así que se expone
+// un handler de 2 parámetros (event, context) que retorna esa promesa.
+const serverlessHandler = serverless(app);
+module.exports.handler = (event, context) => serverlessHandler(event, context);
