@@ -334,10 +334,6 @@ exports.getReportByUser = (req, res, next) => {
               return currentValue.accumulatedTime;
             }, 0);
 
-          let hoursWithDecimals;
-          let hours;
-          let minutesInDecimals;
-          let minutes;
           let intervalDuration;
 
           task.intervals.map((interval) => {
@@ -350,14 +346,7 @@ exports.getReportByUser = (req, res, next) => {
               start.getFullYear().toString(),
             ].join("/");
 
-            hoursWithDecimals = intervalTime / 3600000;
-            hours = Math.floor(hoursWithDecimals);
-            minutesInDecimals = hoursWithDecimals % 1;
-            minutes = roundToZero(minutesInDecimals * 60);
-            intervalDuration = hours
-              .toString()
-              .padStart(2, "0")
-              .concat(":", minutes.toString().padStart(2, "0"));
+            intervalDuration = formatDuration(intervalTime);
 
             const found = groupedIntervals.find(
               (i) => i.description === description && i.date === date
@@ -384,14 +373,7 @@ exports.getReportByUser = (req, res, next) => {
                 project,
               });
             } else {
-              hoursWithDecimals = interval.dailyAccumulatedTime / 3600000;
-              hours = Math.floor(hoursWithDecimals);
-              minutesInDecimals = hoursWithDecimals % 1;
-              minutes = roundToZero(minutesInDecimals * 60);
-              intervalDuration = hours
-                .toString()
-                .padStart(2, "0")
-                .concat(":", minutes.toString().padStart(2, "0"));
+              intervalDuration = formatDuration(interval.dailyAccumulatedTime);
               found.intervalDuration = intervalDuration;
               found.intervalAccumulatedPercentage = [
                 "Reviso y atiendo correo institucional",
@@ -461,4 +443,16 @@ function roundToTwo(num) {
 
 function roundToZero(num) {
   return +(Math.round(num + "e+0") + "e-0");
+}
+
+// Formatea milisegundos como hh:mm. Redondea primero al minuto total para que
+// 6 h 59.6 min se muestre como 07:00 y no como 06:60.
+function formatDuration(ms) {
+  const totalMinutes = roundToZero(ms / 60000);
+  const hours = Math.floor(totalMinutes / 60);
+  const minutes = totalMinutes % 60;
+  return hours
+    .toString()
+    .padStart(2, "0")
+    .concat(":", minutes.toString().padStart(2, "0"));
 }
